@@ -722,6 +722,16 @@ input[type="checkbox"] {
     color: var(--cor-texto-suave);
 }
 
+/* Saldo por lote: número em vermelho quando o saldo é negativo */
+.card-resumo.negativo .card-valor {
+    color: var(--cor-nao);
+}
+
+/* Lote sem saldo (esgotado): número esmaecido */
+.card-resumo.esgotado .card-valor {
+    color: var(--cor-texto-suave);
+}
+
 /* Estoque negativo: número em vermelho */
 .cards-estoque.negativo .card-valor {
     color: var(--cor-nao);

@@ -370,6 +370,54 @@
                         </div>
                     </div>
 
+                    <p class="rotulo-secao">Saldo por lote</p>
+                    <div class="tabela-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Lote</th>
+                                    <th>Comprado (ampolas)</th>
+                                    <th>Vendido (ampolas)</th>
+                                    <th>Saldo (ampolas)</th>
+                                    <th>Saldo (caixas)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista-saldo-lotes"></tbody>
+                        </table>
+                    </div>
+
+                    <p class="rotulo-secao">Filtros das vendas</p>
+                    <div class="barra-filtros">
+                        <div class="campo">
+                            <label for="filtro-resumo-lote">Lote:</label>
+                            <select id="filtro-resumo-lote">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+
+                        <div class="campo">
+                            <label for="filtro-resumo-data-inicio">Venda de:</label>
+                            <input type="date" id="filtro-resumo-data-inicio">
+                        </div>
+
+                        <div class="campo">
+                            <label for="filtro-resumo-data-fim">Até:</label>
+                            <input type="date" id="filtro-resumo-data-fim">
+                        </div>
+
+                        <div class="campo">
+                            <label for="filtro-resumo-tipo">Tipo:</label>
+                            <select id="filtro-resumo-tipo">
+                                <option value="">Todos</option>
+                                <option value="Ampola">Ampola</option>
+                                <option value="Caixa">Caixa</option>
+                            </select>
+                        </div>
+
+                        <button id="botao-limpar-filtros-resumo" class="botao-secundario" type="button">Limpar
+                            filtros</button>
+                    </div>
+
                     <p class="rotulo-secao">Totais das vendas</p>
                     <div class="cards-estoque">
                         <div class="card-resumo">

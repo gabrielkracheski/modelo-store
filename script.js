@@ -1077,6 +1077,27 @@ const textoTotalCusto = document.getElementById("total-custo");
 const textoTotalLucro = document.getElementById("total-lucro");
 const textoTotalMargem = document.getElementById("total-margem");
 const textoResumoAviso = document.getElementById("texto-resumo-aviso");
+const listaSaldoLotes = document.getElementById("lista-saldo-lotes");
+
+const filtroResumoLote = document.getElementById("filtro-resumo-lote");
+const filtroResumoDataInicio = document.getElementById("filtro-resumo-data-inicio");
+const filtroResumoDataFim = document.getElementById("filtro-resumo-data-fim");
+const filtroResumoTipo = document.getElementById("filtro-resumo-tipo");
+const botaoLimparFiltrosResumo = document.getElementById("botao-limpar-filtros-resumo");
+
+// Qualquer filtro que mudar recalcula o Resumo
+[filtroResumoLote, filtroResumoDataInicio, filtroResumoDataFim, filtroResumoTipo]
+    .forEach(function (campo) {
+        campo.addEventListener("change", renderizarResumo);
+    });
+
+botaoLimparFiltrosResumo.addEventListener("click", function () {
+    filtroResumoLote.value = "";
+    filtroResumoDataInicio.value = "";
+    filtroResumoDataFim.value = "";
+    filtroResumoTipo.value = "";
+    renderizarResumo();
+});
 
 function renderizarResumo() {
 
@@ -1110,6 +1131,103 @@ function renderizarResumo() {
         textoEstoqueCaixasDetalhe.textContent = "Nenhuma ampola solta";
     }
 
+    // ---------- 1.1) SALDO POR LOTE (em ampolas) ----------
+    const saldoPorLote = {};
+
+    function garantirLote(numero) {
+        if (!saldoPorLote[numero]) {
+            saldoPorLote[numero] = { comprado: 0, vendido: 0 };
+        }
+        return saldoPorLote[numero];
+    }
+
+    compras.forEach(function (c) {
+        garantirLote(Number(c.lote)).comprado +=
+            (Number(c.quantidade) || 0) * AMPOLAS_POR_CAIXA;
+    });
+
+    vendas.forEach(function (v) {
+        const qtd = Number(v.quantidadeVenda) || 0;
+        garantirLote(Number(v.loteVenda)).vendido +=
+            v.tipoVenda === "Caixa" ? qtd * AMPOLAS_POR_CAIXA : qtd;
+    });
+
+    listaSaldoLotes.innerHTML = "";
+
+    // Lotes mais recentes primeiro
+    const numerosLotes = Object.keys(saldoPorLote)
+        .map(Number)
+        .sort(function (a, b) { return b - a; });
+
+    if (numerosLotes.length === 0) {
+        const linhaVazia = document.createElement("tr");
+        const celulaVazia = criarCelula("Nenhum lote cadastrado ainda.", "sem-dado");
+        celulaVazia.colSpan = 5;
+        linhaVazia.appendChild(celulaVazia);
+        listaSaldoLotes.appendChild(linhaVazia);
+    }
+
+    numerosLotes.forEach(function (numero) {
+        const dados = saldoPorLote[numero];
+        const saldo = dados.comprado - dados.vendido;
+        const caixas = Math.trunc(saldo / AMPOLAS_POR_CAIXA);
+        const soltas = saldo % AMPOLAS_POR_CAIXA;
+
+        // Verde com saldo, vermelho se negativo, esmaecido se esgotado
+        let classeSaldo = "valor-positivo";
+        if (saldo < 0) classeSaldo = "valor-negativo";
+        if (saldo === 0) classeSaldo = "sem-dado";
+
+        let textoCaixas = caixas + " caixa(s)";
+        if (saldo > 0 && soltas > 0) textoCaixas += " + " + soltas + " solta(s)";
+        if (saldo < 0) textoCaixas = "—";
+
+        const linha = document.createElement("tr");
+        linha.appendChild(criarCelula("Lote " + numero));
+        linha.appendChild(criarCelula(dados.comprado));
+        linha.appendChild(criarCelula(dados.vendido));
+        linha.appendChild(criarCelula(saldo, classeSaldo));
+        linha.appendChild(criarCelula(textoCaixas, saldo === 0 ? "sem-dado" : ""));
+        listaSaldoLotes.appendChild(linha);
+    });
+
+    // ---------- 1.2) FILTROS DAS VENDAS ----------
+    // Preenche o seletor de lote com os lotes que existem,
+    // mantendo a escolha atual (o onSnapshot re-renderiza a todo momento)
+    const loteEscolhido = filtroResumoLote.value;
+    filtroResumoLote.innerHTML = "";
+
+    const opcaoTodos = document.createElement("option");
+    opcaoTodos.value = "";
+    opcaoTodos.textContent = "Todos";
+    filtroResumoLote.appendChild(opcaoTodos);
+
+    numerosLotes.forEach(function (numero) {
+        const opcao = document.createElement("option");
+        opcao.value = numero;
+        opcao.textContent = "Lote " + numero;
+        filtroResumoLote.appendChild(opcao);
+    });
+
+    // Se o lote escolhido deixou de existir, volta para "Todos"
+    filtroResumoLote.value =
+        loteEscolhido !== "" && numerosLotes.includes(Number(loteEscolhido))
+            ? loteEscolhido
+            : "";
+
+    const filtroLote = filtroResumoLote.value;
+    const filtroInicio = filtroResumoDataInicio.value;
+    const filtroFim = filtroResumoDataFim.value;
+    const filtroTipo = filtroResumoTipo.value;
+
+    const vendasFiltradas = vendas.filter(function (v) {
+        const passaLote = filtroLote === "" || Number(v.loteVenda) === Number(filtroLote);
+        const passaInicio = filtroInicio === "" || (v.dataVenda && v.dataVenda >= filtroInicio);
+        const passaFim = filtroFim === "" || (v.dataVenda && v.dataVenda <= filtroFim);
+        const passaTipo = filtroTipo === "" || v.tipoVenda === filtroTipo;
+        return passaLote && passaInicio && passaFim && passaTipo;
+    });
+
     // ---------- 2) CUSTO DE CADA LOTE DE COMPRA ----------
     // Se houver mais de uma compra com o mesmo lote, soma as duas
     const custoPorLote = {};
@@ -1125,7 +1243,7 @@ function renderizarResumo() {
     let somaCusto = 0;
     let semLote = 0;
 
-    const ordenadas = vendas.slice().sort(function (a, b) {
+    const ordenadas = vendasFiltradas.slice().sort(function (a, b) {
         return (Number(b.num) || 0) - (Number(a.num) || 0);
     });
 
@@ -1172,10 +1290,18 @@ function renderizarResumo() {
         listaResumo.appendChild(linha);
     });
 
+    if (ordenadas.length === 0 && vendas.length > 0) {
+        const linhaVazia = document.createElement("tr");
+        const celulaVazia = criarCelula("Nenhuma venda encontrada com esses filtros.", "sem-dado");
+        celulaVazia.colSpan = 12;
+        linhaVazia.appendChild(celulaVazia);
+        listaResumo.appendChild(linhaVazia);
+    }
+
     // ---------- 4) TOTAIS ----------
     const lucroTotal = somaVendas - somaCusto;
     const margemTotal = somaVendas > 0 ? (lucroTotal / somaVendas) * 100 : 0;
-    const temVendas = vendas.length > 0;
+    const temVendas = vendasFiltradas.length > 0;
 
     textoTotalVendido.textContent = formatarMoeda(somaVendas);
     textoTotalCusto.textContent = formatarMoeda(somaCusto);
